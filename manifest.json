@@ -1,0 +1,11 @@
+{
+  "name": "DiagnosticoArquivos5",
+  "description": "Diagnóstico: testa gravar, conferir e ler arquivos (texto e base64) na pasta interna do Endcord.",
+  "authors": [
+    {
+      "name": "apoteosar"
+    }
+  ],
+  "main": "index.js",
+  "hash": "4208f0caecb2d1029680ee63c97e4b84164fd10732865de205d3ac5c5461adbf"
+}
