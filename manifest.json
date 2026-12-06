@@ -1,11 +1,11 @@
 {
-  "name": "DiagnosticoArquivos6",
-  "description": "Diagnóstico: testa WebView, download de imagem e arquivo grande no Endcord.",
+  "name": "DiagnosticoDiscord1",
+  "description": "Diagnóstico somente leitura: conta DMs, grupos, servidores e amigos e confere as funções do Discord.",
   "authors": [
     {
       "name": "apoteosar"
     }
   ],
   "main": "index.js",
-  "hash": "63eccd86d4dbfbe75d007e9135aa758e9ca49cfbf235a8641c0eba002d45a8c9"
+  "hash": "638330c6f940c93e97b2bd2e3be4ef57d127242e0fb88102ff8671b332bf3b6b"
 }
