@@ -1,11 +1,11 @@
 {
-  "name": "Faxina",
-  "description": "Limpa DMs, amizades, grupos e servidores, com simulação e proteção.",
+  "name": "ClAll",
+  "description": "Limpa DMs, amizades, grupos e servidores, com simulação, proteção e retomada.",
   "authors": [
     {
       "name": "apoteosar"
     }
   ],
   "main": "index.js",
-  "hash": "99935bb9703d8ff9d6184a3bd38b3826ca0f1c8026b099db3acf6d33932bddf5"
+  "hash": "2984a42a484ddc0077836ef257e91125d60e1076b7b2e347fbadba915616e64e"
 }
