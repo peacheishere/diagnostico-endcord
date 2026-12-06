@@ -1,11 +1,11 @@
 {
-  "name": "DiagnosticoDiscord3",
-  "description": "Teste: apaga uma única mensagem sua com o texto teste-apagar-123 e confere se sumiu.",
+  "name": "DiagnosticoDiscord5",
+  "description": "Teste: apaga uma única mensagem sua que seja exatamente cl e confere se sumiu.",
   "authors": [
     {
       "name": "apoteosar"
     }
   ],
   "main": "index.js",
-  "hash": "70664859fb70cd8f66ca02b5731ea88b272009eaac582a4fb29fc34d8e011cf7"
+  "hash": "3fcce4c320774f3399f217aea3f9d32456666d2c50570a3ab629b7eefa8126eb"
 }
