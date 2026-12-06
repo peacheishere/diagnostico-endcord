@@ -3,7 +3,7 @@
 
   var metro = vendetta.metro;
   var showToast = vendetta.ui.toasts.showToast;
-  var linhas = ["RELATORIO DISCORD v1 (somente leitura)"];
+  var linhas = ["RELATORIO DISCORD v2 (somente leitura, so busca mensagens)"];
 
   function curto(t, max) {
     t = String(t);
@@ -27,87 +27,55 @@
     }
   }
 
-  function modulo() {
-    try {
-      return metro.findByProps.apply(metro, arguments);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function contar(obj) {
-    if (!obj) return 0;
-    if (Array.isArray(obj)) return obj.length;
-    return Object.keys(obj).length;
-  }
-
-  function seguro(nome, fn) {
-    try {
-      fn();
-    } catch (e) {
-      linhas.push(nome + ": erro -> " + curto(String(e), 150));
-    }
+  function esperar(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
   }
 
   function executar() {
-    var meuId = null;
+    var api = null;
+    try {
+      api = metro.findByProps("getAPIBaseURL", "get");
+    } catch (e) {}
+    if (!api) {
+      linhas.push("API REST nao achada");
+      copiar();
+      return;
+    }
 
-    seguro("UserStore", function () {
-      var us = loja("UserStore");
-      var eu = us && us.getCurrentUser && us.getCurrentUser();
-      meuId = eu && eu.id;
-      linhas.push("UserStore: " + (us ? "ok" : "NAO ACHADO") + " | usuario atual: " + (meuId ? "ok" : "nao"));
-    });
+    var us = loja("UserStore");
+    var meuId = us && us.getCurrentUser && us.getCurrentUser().id;
+    var cs = loja("ChannelStore");
+    var canais = null;
+    if (cs && cs.getMutablePrivateChannels) canais = cs.getMutablePrivateChannels();
+    else if (cs && cs.getSortedPrivateChannels) canais = cs.getSortedPrivateChannels();
+    var lista = Array.isArray(canais) ? canais : Object.keys(canais || {}).map(function (k) { return canais[k]; });
+    var dms = lista.filter(function (c) { return c && c.type === 1; }).slice(0, 3);
+    linhas.push("DMs amostradas: " + dms.length + " | meu id: " + (meuId ? "ok" : "nao"));
 
-    seguro("Canais privados", function () {
-      var cs = loja("ChannelStore");
-      var canais = null;
-      if (cs && cs.getMutablePrivateChannels) canais = cs.getMutablePrivateChannels();
-      else if (cs && cs.getSortedPrivateChannels) canais = cs.getSortedPrivateChannels();
-      var lista = Array.isArray(canais) ? canais : Object.keys(canais || {}).map(function (k) { return canais[k]; });
-      var dms = lista.filter(function (c) { return c && c.type === 1; }).length;
-      var grupos = lista.filter(function (c) { return c && c.type === 3; }).length;
-      linhas.push("ChannelStore: " + (cs ? "ok" : "NAO ACHADO") + " | DMs (1:1): " + dms + " | grupos: " + grupos);
-    });
-
-    seguro("Servidores", function () {
-      var gs = loja("GuildStore");
-      var guilds = gs && gs.getGuilds ? gs.getGuilds() : null;
-      var lista = Object.keys(guilds || {}).map(function (k) { return guilds[k]; });
-      var donos = lista.filter(function (g) { return g && meuId && g.ownerId === meuId; }).length;
-      linhas.push("GuildStore: " + (gs ? "ok" : "NAO ACHADO") + " | servidores: " + lista.length + " | onde sou dono: " + donos);
-    });
-
-    seguro("Amigos", function () {
-      var rs = loja("RelationshipStore");
-      var ids = rs && rs.getFriendIDs ? rs.getFriendIDs() : null;
-      linhas.push("RelationshipStore: " + (rs ? "ok" : "NAO ACHADO") + " | amigos: " + contar(ids));
-    });
-
-    // Funções de ação: só confere se existem e quantos argumentos aceitam. NADA é executado.
-    var candidatos = [
-      ["sair de servidor", ["leaveGuild"]],
-      ["remover amizade", ["removeRelationship", "removeFriend", "unfriend"]],
-      ["fechar DM", ["closePrivateChannel"]],
-      ["sair de grupo", ["closePrivateChannel", "leaveGroup"]],
-      ["apagar mensagem", ["deleteMessage"]],
-      ["buscar mensagens", ["fetchMessages"]],
-    ];
-    candidatos.forEach(function (c) {
-      var achados = [];
-      c[1].forEach(function (nome) {
-        var m = modulo(nome);
-        if (m && typeof m[nome] === "function") achados.push(nome + "(" + m[nome].length + " args)");
+    var seq = Promise.resolve();
+    dms.forEach(function (c, i) {
+      seq = seq.then(function () {
+        var t0 = Date.now();
+        return api.get({ url: "/channels/" + c.id + "/messages", query: { limit: 100 } }).then(function (resp) {
+          var corpo = resp && resp.body;
+          var msgs = Array.isArray(corpo) ? corpo : [];
+          var minhas = msgs.filter(function (m) { return m && m.author && m.author.id === meuId; }).length;
+          linhas.push(
+            "DM " + (i + 1) + ": resposta com chaves [" + Object.keys(resp || {}).join(",") + "] | status " +
+            (resp && resp.status) + " | mensagens na pagina: " + msgs.length + " | minhas: " + minhas +
+            " | tempo: " + (Date.now() - t0) + " ms"
+          );
+        }, function (e) {
+          linhas.push("DM " + (i + 1) + ": falhou -> " + curto(JSON.stringify(e) || String(e), 250));
+        }).then(function () {
+          return esperar(1000);
+        });
       });
-      linhas.push("FUNCAO " + c[0] + ": " + (achados.length ? achados.join(", ") : "NAO ACHADA"));
     });
 
-    seguro("API REST", function () {
-      var api = modulo("getAPIBaseURL", "get");
-      linhas.push("API REST: " + (api ? "ok (get" + (api.del ? ", del" : "") + (api.post ? ", post" : "") + ")" : "NAO ACHADA"));
+    seq.then(function () {
+      copiar();
     });
-
-    copiar();
   }
 
   return {
