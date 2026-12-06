@@ -5,8 +5,8 @@
   var storage = vendetta.plugin.storage;
   var showToast = vendetta.ui.toasts.showToast;
 
-  var VERSAO = "0.2";
-  var NOME = "Faxina";
+  var VERSAO = "0.3";
+  var NOME = "ClAll";
   var ATRASO_MIN = 100;
   var ATRASO_MAX = 8000;
   var SUCESSOS_PARA_DESCER = 5;
@@ -140,6 +140,36 @@
     else delete novo[tipo][id];
     storage.protecao = novo;
     estado.simulou = false;
+  }
+
+  // ---------- execucao pendente (para retomar) ----------
+  function temPendencia() {
+    var e = storage.execucao;
+    return !!(e && e.ativa);
+  }
+
+  function copiarObjeto(o) {
+    var n = {};
+    Object.keys(o || {}).forEach(function (k) {
+      n[k] = o[k];
+    });
+    return n;
+  }
+
+  function iniciarExecucao(cfg) {
+    storage.execucao = { ativa: true, acoes: copiarObjeto(cfg), dmsConcluidas: {}, inicio: Date.now() };
+  }
+
+  function limparExecucao() {
+    storage.execucao = null;
+  }
+
+  function marcarDMConcluida(id) {
+    var e = storage.execucao;
+    if (!e || !e.ativa) return;
+    var feitas = copiarObjeto(e.dmsConcluidas);
+    feitas[id] = true;
+    storage.execucao = { ativa: true, acoes: e.acoes, dmsConcluidas: feitas, inicio: e.inicio };
   }
 
   // ---------- leitura do Discord ----------
@@ -406,7 +436,7 @@
     return proximo();
   }
 
-  function executar(apagar) {
+  function executar(apagar, retomar) {
     if (estado.rodando) return Promise.resolve();
     var api = achar("getAPIBaseURL", "get");
     var meu = meuIdAtual();
@@ -416,11 +446,15 @@
       atualizar();
       return Promise.resolve();
     }
-    if (apagar && !estado.simulou) {
+    if (retomar && !temPendencia()) {
+      log("Nada para retomar.");
+      return Promise.resolve();
+    }
+    if (apagar && !retomar && !estado.simulou) {
       log("Rode a simulacao antes de executar.");
       return Promise.resolve();
     }
-    var cfg = acoes();
+    var cfg = retomar ? storage.execucao.acoes : acoes();
     if (!cfg.mensagens && !cfg.amizades && !cfg.dms && !cfg.grupos && !cfg.servidores) {
       estado.progresso = "Ligue pelo menos uma acao.";
       atualizar();
@@ -429,23 +463,30 @@
 
     meuId = meu;
     var plano = montarPlano();
+    var concluidas = {};
+    if (apagar && !retomar) iniciarExecucao(cfg);
+    if (apagar && retomar) concluidas = copiarObjeto(storage.execucao.dmsConcluidas);
+    var dmsMensagens = plano.dms.filter(function (d) {
+      return !concluidas[d.id];
+    });
     estado.rodando = true;
     estado.parar = false;
     estado.falhasSeguidas = 0;
     ritmo.atraso = ATRASO_MIN;
     ritmo.sucessos = 0;
     var r = { mensagens: 0, amizades: 0, dms: 0, grupos: 0, servidores: 0, falhas: 0 };
-    log((apagar ? "EXECUTAR" : "SIMULACAO") + " | DMs " + plano.dms.length + ", amigos " + plano.amigos.length + ", grupos " + plano.grupos.length + ", servidores " + plano.servidores.length);
+    log((apagar ? (retomar ? "RETOMAR" : "EXECUTAR") : "SIMULACAO") + " | DMs " + plano.dms.length + ", amigos " + plano.amigos.length + ", grupos " + plano.grupos.length + ", servidores " + plano.servidores.length);
 
     var seq = Promise.resolve();
 
     if (cfg.mensagens) {
       seq = seq.then(function () {
-        return percorrer(apagar ? "Apagando mensagens" : "Contando mensagens", plano.dms, function (c) {
+        return percorrer(apagar ? "Apagando mensagens" : "Contando mensagens", dmsMensagens, function (c) {
           var cont = { minhas: 0, feitas: 0, falhas: 0 };
           return varrer(api, c, apagar, cont).then(function () {
             r.mensagens += apagar ? cont.feitas : cont.minhas;
             r.falhas += cont.falhas;
+            if (apagar && !estado.parar && cont.falhas === 0) marcarDMConcluida(c.id);
           });
         });
       });
@@ -495,7 +536,12 @@
         item(cfg.servidores, "Servidores deixados: " + r.servidores);
         item(r.falhas > 0, "Falhas: " + r.falhas);
         estado.simulou = false;
-        estado.progresso = interrompido ? "Interrompido." : "Concluido.";
+        if (interrompido) {
+          estado.progresso = "Interrompido. Toque em Retomar para continuar.";
+        } else {
+          estado.progresso = "Concluido.";
+          limparExecucao();
+        }
       } else {
         item(cfg.mensagens, r.mensagens + " mensagens suas em " + plano.dms.length + " DMs");
         item(cfg.amizades, r.amizades + " amizades a remover");
@@ -607,6 +653,19 @@
     if (rodando) {
       filhos.push(botao("par", "Parar", "#f59e0b", function () { estado.parar = true; log("Parada pedida."); }, false));
     } else {
+      if (temPendencia()) {
+        filhos.push(
+          h(RN.View, { key: "pend", style: { marginTop: 12, padding: 12, borderRadius: 8, backgroundColor: "#2b2d31" } }, [
+            h(RN.Text, { key: "pt", style: { color: COR_TEXTO } }, "Existe uma execução interrompida."),
+            botao("ret", "Retomar", "#22c55e", function () { executar(true, true); }, false),
+            h(
+              RN.TouchableOpacity,
+              { key: "desc", onPress: function () { limparExecucao(); log("Execucao pendente descartada."); atualizar(); }, style: { paddingVertical: 10 } },
+              h(RN.Text, { style: { color: COR_SUAVE, textAlign: "center" } }, "Descartar")
+            ),
+          ])
+        );
+      }
       var rotulosAcoes = [
         ["mensagens", "Apagar minhas mensagens (DMs)"],
         ["amizades", "Remover amizades"],
@@ -720,6 +779,7 @@
       definirProtecao: definirProtecao,
       definirAcao: definirAcao,
       esperaDosCabecalhos: esperaDosCabecalhos,
+      temPendencia: temPendencia,
     },
   };
 })();
