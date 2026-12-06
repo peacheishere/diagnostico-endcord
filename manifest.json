@@ -1,11 +1,11 @@
 {
-  "name": "DiagnosticoDiscord2",
-  "description": "Diagnóstico somente leitura: busca a primeira página de mensagens de 3 DMs e conta as suas.",
+  "name": "DiagnosticoDiscord3",
+  "description": "Teste: apaga uma única mensagem sua com o texto teste-apagar-123 e confere se sumiu.",
   "authors": [
     {
       "name": "apoteosar"
     }
   ],
   "main": "index.js",
-  "hash": "e9e80bbd4c4707e21f842c5bddc9e03b4bd7a3470c89116ffebeef6882e6c95c"
+  "hash": "70664859fb70cd8f66ca02b5731ea88b272009eaac582a4fb29fc34d8e011cf7"
 }
