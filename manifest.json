@@ -1,11 +1,11 @@
 {
   "name": "Faxina",
-  "description": "Apaga somente as suas mensagens nas DMs de uma pessoa, com simulação e whitelist.",
+  "description": "Limpa DMs, amizades, grupos e servidores, com simulação e proteção.",
   "authors": [
     {
       "name": "apoteosar"
     }
   ],
   "main": "index.js",
-  "hash": "36c8f1660f6c1fe445d892712ec9361930abc8e3e0e0e154513fae8f31b7a718"
+  "hash": "99935bb9703d8ff9d6184a3bd38b3826ca0f1c8026b099db3acf6d33932bddf5"
 }
