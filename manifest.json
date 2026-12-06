@@ -1,11 +1,11 @@
 {
-  "name": "DiagnosticoDiscord5",
-  "description": "Teste: apaga uma única mensagem sua que seja exatamente cl e confere se sumiu.",
+  "name": "Faxina",
+  "description": "Apaga somente as suas mensagens nas DMs de uma pessoa, com simulação e whitelist.",
   "authors": [
     {
       "name": "apoteosar"
     }
   ],
   "main": "index.js",
-  "hash": "3fcce4c320774f3399f217aea3f9d32456666d2c50570a3ab629b7eefa8126eb"
+  "hash": "36c8f1660f6c1fe445d892712ec9361930abc8e3e0e0e154513fae8f31b7a718"
 }
